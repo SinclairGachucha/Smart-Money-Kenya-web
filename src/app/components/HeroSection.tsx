@@ -1,13 +1,42 @@
 "use client";
 
 export default function HeroSection() {
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // TODO: Connect this form to your email provider (e.g. ConvertKit, MailerLite, Beehiiv).
     const form = event.currentTarget;
-    const message = form.querySelector<HTMLParagraphElement>("[data-success-message]");
-    if (message) {
-      message.hidden = false;
+    const formData = new FormData(form);
+    const email = (formData.get("email")?.toString() ?? "").trim();
+
+    try {
+      const res = await fetch("/api/free-planner", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+
+      if (!res.ok) {
+        // Keep UI simple; you can surface errors later if you want.
+        return;
+      }
+
+      const data = (await res.json()) as { ok: boolean; downloadUrl?: string | null };
+      const successMessage = form.querySelector<HTMLParagraphElement>(
+        "[data-success-message]",
+      );
+      if (successMessage) {
+        successMessage.hidden = false;
+      }
+
+      // If we have a download URL, update the download link.
+      if (data.downloadUrl) {
+        const downloadLink = form.querySelector<HTMLAnchorElement>("[data-download-link]");
+        if (downloadLink) {
+          downloadLink.href = data.downloadUrl;
+          downloadLink.hidden = false;
+        }
+      }
+    } catch {
+      // Ignore network errors for now.
     }
   };
 
@@ -52,12 +81,22 @@ export default function HeroSection() {
           </p>
           <p
             data-success-message
-            hidden
             className="text-[11px] font-semibold text-emerald-200"
+            hidden
           >
             Your free planner is on the way. Check your email and start building better money habits
             today.
           </p>
+          <a
+            data-download-link
+            hidden
+            href="#"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-2 inline-flex w-full items-center justify-center rounded-2xl bg-yellow-400 px-4 py-2.5 text-sm font-bold text-green-950 shadow-lg shadow-yellow-500/30 transition hover:scale-[1.02]"
+          >
+            Download Free Planner
+          </a>
         </form>
 
         <button
